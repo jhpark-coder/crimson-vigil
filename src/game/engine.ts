@@ -111,7 +111,7 @@ export class GameEngine {
   public startLoop(): void {
     this.lastTimestamp = performance.now();
     const tick = (now: number) => {
-      const dt = Math.min(0.05, (now - this.lastTimestamp) / 1000);
+      const dt = Math.max(0, Math.min(0.05, (now - this.lastTimestamp) / 1000));
       this.lastTimestamp = now;
 
       if (this.state === 'playing') {
@@ -1254,7 +1254,7 @@ export class GameEngine {
   private drawEnemies(ctx: CanvasRenderingContext2D): void {
     for (const e of this.enemies) {
       const animSpeed = e.kind === 'bat' ? 10 : e.isBoss ? 6 : 8;
-      const frame = Math.floor(this.elapsed * animSpeed + e.animOffset) % 4;
+      const frame = ((Math.floor(this.elapsed * animSpeed + e.animOffset) % 4) + 4) % 4;
       const facingRight = this.player.x >= e.x;
       const set = this.sprites.enemies[e.kind];
       const spr =
@@ -1280,7 +1280,8 @@ export class GameEngine {
     const p = this.player;
     const moving = Math.hypot(p.vx, p.vy) > 5;
     const animSet = moving ? this.sprites.heroRun : this.sprites.heroIdle;
-    const frame = Math.floor((moving ? p.animTime * 1.4 : this.elapsed * 5)) % 4;
+    const rawFrame = Math.floor(moving ? p.animTime * 1.4 : this.elapsed * 5);
+    const frame = ((rawFrame % 4) + 4) % 4;
 
     let spr: HTMLCanvasElement;
     if (p.invulnTimer > 0.28) {
