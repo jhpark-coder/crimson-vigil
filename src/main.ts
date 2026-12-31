@@ -1,8 +1,9 @@
 import './style.css';
 import { audio } from './game/audio';
 import { GameEngine, type HudSnapshot } from './game/engine';
+import { HERO_DEFS, HERO_ORDER } from './game/heroes';
 import { loadSprites, type SpriteBank } from './game/sprites';
-import type { PassiveId, UpgradeOption, WeaponId } from './game/types';
+import type { HeroId, PassiveId, UpgradeOption, WeaponId } from './game/types';
 import { PASSIVE_DEFS, WEAPON_DEFS } from './game/weapons';
 
 const BEST_TIME_KEY = 'crimson_vigil_best_time';
@@ -21,6 +22,7 @@ const bossNameEl = document.getElementById('boss-name')!;
 const bossHpFillEl = document.getElementById('boss-hp-fill')!;
 
 const titleScreen = document.getElementById('title-screen')!;
+const heroGridEl = document.getElementById('hero-grid')!;
 const levelupScreen = document.getElementById('levelup-screen')!;
 const upgradeCardsEl = document.getElementById('upgrade-cards')!;
 const pauseScreen = document.getElementById('pause-screen')!;
@@ -36,7 +38,9 @@ const bestRecordEl = document.getElementById('best-record')!;
 const startBtn = document.getElementById('start-btn')!;
 const resumeBtn = document.getElementById('resume-btn')!;
 const restartFromPauseBtn = document.getElementById('restart-from-pause-btn')!;
+const titleFromPauseBtn = document.getElementById('title-from-pause-btn')!;
 const retryBtn = document.getElementById('retry-btn')!;
+const titleFromGameoverBtn = document.getElementById('title-from-gameover-btn')!;
 const muteBtn = document.getElementById('mute-btn')!;
 const pauseBtn = document.getElementById('pause-btn')!;
 
@@ -174,6 +178,40 @@ async function bootstrap(): Promise<void> {
     },
   });
 
+  function renderHeroGrid(): void {
+    heroGridEl.innerHTML = '';
+    HERO_ORDER.forEach((heroId: HeroId) => {
+      const def = HERO_DEFS[heroId];
+      const wDef = WEAPON_DEFS[def.startWeapon];
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = `hero-card${engine.selectedHero === heroId ? ' selected' : ''}`;
+      card.innerHTML = `
+        <div class="hero-portrait"><img src="${sprites.heroes[heroId].portrait}" alt="${def.name}" /></div>
+        <div class="hero-name">${def.name}</div>
+        <div class="hero-role">${def.role}</div>
+        <div class="hero-weapon"><img src="${sprites.icons[def.startWeapon]}" alt="" />${wDef.name}</div>
+        <div class="hero-trait">${def.trait}</div>
+      `;
+      card.addEventListener('click', () => {
+        engine.setHero(heroId);
+        renderHeroGrid();
+      });
+      heroGridEl.appendChild(card);
+    });
+  }
+
+  function showTitleScreen(): void {
+    hudEl.classList.add('hidden');
+    gameoverScreen.classList.add('hidden');
+    pauseScreen.classList.add('hidden');
+    levelupScreen.classList.add('hidden');
+    titleScreen.classList.remove('hidden');
+    refreshTitleRecord();
+    engine.returnToTitle();
+    renderHeroGrid();
+  }
+
   function startGame(): void {
     titleScreen.classList.add('hidden');
     gameoverScreen.classList.add('hidden');
@@ -186,6 +224,8 @@ async function bootstrap(): Promise<void> {
   startBtn.addEventListener('click', startGame);
   retryBtn.addEventListener('click', startGame);
   restartFromPauseBtn.addEventListener('click', startGame);
+  titleFromPauseBtn.addEventListener('click', showTitleScreen);
+  titleFromGameoverBtn.addEventListener('click', showTitleScreen);
   resumeBtn.addEventListener('click', () => engine.togglePause());
   pauseBtn.addEventListener('click', () => engine.togglePause());
   muteBtn.addEventListener('click', () => {
@@ -198,6 +238,21 @@ async function bootstrap(): Promise<void> {
       const muted = audio.toggleMute();
       muteBtn.textContent = muted ? '🔇' : '🔊';
       return;
+    }
+
+    if (engine.state === 'title') {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+        const idx = HERO_ORDER.indexOf(engine.selectedHero);
+        engine.setHero(HERO_ORDER[(idx - 1 + HERO_ORDER.length) % HERO_ORDER.length]);
+        renderHeroGrid();
+        return;
+      }
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+        const idx = HERO_ORDER.indexOf(engine.selectedHero);
+        engine.setHero(HERO_ORDER[(idx + 1) % HERO_ORDER.length]);
+        renderHeroGrid();
+        return;
+      }
     }
 
     if (e.code === 'Escape' || e.code === 'KeyP') {
@@ -229,6 +284,7 @@ async function bootstrap(): Promise<void> {
   });
 
   refreshTitleRecord();
+  renderHeroGrid();
   engine.startLoop();
 }
 

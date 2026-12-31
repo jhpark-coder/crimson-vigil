@@ -1,4 +1,5 @@
 import { audio } from './audio';
+import { HERO_DEFS } from './heroes';
 import type { SpriteBank } from './sprites';
 import type {
   Enemy,
@@ -6,6 +7,7 @@ import type {
   ExplosionEffect,
   FloatingText,
   GameState,
+  HeroId,
   LightningEffect,
   Particle,
   Pickup,
@@ -50,6 +52,7 @@ export class GameEngine {
   private callbacks: EngineCallbacks;
 
   public state: GameState = 'title';
+  public selectedHero: HeroId = 'knight';
   private rafId = 0;
   private lastTimestamp = 0;
 
@@ -144,6 +147,19 @@ export class GameEngine {
     this.ctx.imageSmoothingEnabled = false;
   }
 
+  public setHero(heroId: HeroId): void {
+    this.selectedHero = heroId;
+    if (this.state === 'title') {
+      this.resetWorld();
+    }
+  }
+
+  public returnToTitle(): void {
+    this.state = 'title';
+    this.resetWorld();
+    this.emitHud();
+  }
+
   public startNewGame(): void {
     audio.unlock();
     this.resetWorld();
@@ -174,24 +190,25 @@ export class GameEngine {
   }
 
   private resetWorld(): void {
+    const hero = HERO_DEFS[this.selectedHero];
     this.player = {
       x: 0,
       y: 0,
       vx: 0,
       vy: 0,
       facingX: 1,
-      hp: 100,
-      maxHp: 100,
-      hpRegen: 0.25,
-      speed: 175,
-      pickupRadius: 74,
-      cooldownMult: 1,
+      hp: hero.maxHp,
+      maxHp: hero.maxHp,
+      hpRegen: hero.hpRegen,
+      speed: hero.speed,
+      pickupRadius: hero.pickupRadius,
+      cooldownMult: hero.cooldownMult,
       xp: 0,
       xpToNext: 10,
       level: 1,
       invulnTimer: 0,
       animTime: 0,
-      weapons: { whip: 1 },
+      weapons: { [hero.startWeapon]: 1 },
       passives: {},
     };
 
@@ -1314,14 +1331,15 @@ export class GameEngine {
 
   private drawPlayer(ctx: CanvasRenderingContext2D): void {
     const p = this.player;
+    const heroSprites = this.sprites.heroes[this.selectedHero];
     const moving = Math.hypot(p.vx, p.vy) > 5;
-    const animSet = moving ? this.sprites.heroRun : this.sprites.heroIdle;
+    const animSet = moving ? heroSprites.run : heroSprites.idle;
     const rawFrame = Math.floor(moving ? p.animTime * 1.4 : this.elapsed * 5);
     const frame = ((rawFrame % 4) + 4) % 4;
 
     let spr: HTMLCanvasElement;
     if (p.invulnTimer > 0.28) {
-      spr = p.facingX >= 0 ? this.sprites.heroHitRight : this.sprites.heroHitLeft;
+      spr = p.facingX >= 0 ? heroSprites.hitRight : heroSprites.hitLeft;
     } else {
       spr = p.facingX >= 0 ? animSet.right[frame] : animSet.left[frame];
     }

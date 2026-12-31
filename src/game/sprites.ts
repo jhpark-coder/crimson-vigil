@@ -1,4 +1,4 @@
-import type { EnemyKind, PassiveId, PickupKind, WeaponId } from './types';
+import type { EnemyKind, HeroId, PassiveId, PickupKind, WeaponId } from './types';
 
 interface SpriteRect {
   x: number;
@@ -14,12 +14,17 @@ export interface AnimatedSprite {
   flashLeft: HTMLCanvasElement[];
 }
 
+export interface HeroSpriteSet {
+  idle: AnimatedSprite;
+  run: AnimatedSprite;
+  hitRight: HTMLCanvasElement;
+  hitLeft: HTMLCanvasElement;
+  portrait: string;
+}
+
 export interface SpriteBank {
   ready: boolean;
-  heroIdle: AnimatedSprite;
-  heroRun: AnimatedSprite;
-  heroHitRight: HTMLCanvasElement;
-  heroHitLeft: HTMLCanvasElement;
+  heroes: Record<HeroId, HeroSpriteSet>;
   enemies: Record<EnemyKind, AnimatedSprite>;
   floors: HTMLCanvasElement[];
   skull: HTMLCanvasElement;
@@ -176,12 +181,24 @@ export async function loadSprites(): Promise<SpriteBank> {
     return tile;
   });
 
+  function sliceHero(y: number): HeroSpriteSet {
+    return {
+      idle: sliceAnim(img, 128, y, 16, 28, 4, 2.5),
+      run: sliceAnim(img, 192, y, 16, 28, 4, 2.5),
+      hitRight: sliceCanvas(img, { x: 256, y, w: 16, h: 28 }, 2.5, false, false),
+      hitLeft: sliceCanvas(img, { x: 256, y, w: 16, h: 28 }, 2.5, true, false),
+      portrait: toIconDataUrl(img, { x: 128, y, w: 16, h: 28 }),
+    };
+  }
+
   cachedBank = {
     ready: true,
-    heroIdle: sliceAnim(img, 128, 100, 16, 28, 4, 2.5),
-    heroRun: sliceAnim(img, 192, 100, 16, 28, 4, 2.5),
-    heroHitRight: sliceCanvas(img, { x: 256, y: 100, w: 16, h: 28 }, 2.5, false, false),
-    heroHitLeft: sliceCanvas(img, { x: 256, y: 100, w: 16, h: 28 }, 2.5, true, false),
+    heroes: {
+      knight: sliceHero(100),
+      mage: sliceHero(164),
+      ranger: sliceHero(36),
+      lizard: sliceHero(228),
+    },
     enemies: {
       // Imp (fast crimson demon)
       bat: sliceAnim(img, 432, 64, 16, 16, 4, 2.5),

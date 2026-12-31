@@ -8,6 +8,21 @@ export type WeaponId =
 
 export type PassiveId = 'boots' | 'ring' | 'magnet' | 'tome';
 
+export type HeroId = 'knight' | 'mage' | 'ranger' | 'lizard';
+
+export interface HeroDef {
+  id: HeroId;
+  name: string;
+  role: string;
+  startWeapon: WeaponId;
+  maxHp: number;
+  speed: number;
+  hpRegen: number;
+  cooldownMult: number;
+  pickupRadius: number;
+  trait: string;
+}
+
 export type EnemyKind = 'bat' | 'skeleton' | 'ghoul' | 'knight' | 'reaper';
 
 export type PickupKind = 'xp_small' | 'xp_medium' | 'xp_large' | 'meat' | 'magnet' | 'chest';
