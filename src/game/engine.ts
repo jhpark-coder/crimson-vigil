@@ -89,6 +89,10 @@ export class GameEngine {
 
   // Input state
   private keys = new Set<string>();
+  private mouseX = 0;
+  private mouseY = 0;
+  private hasMouseMoved = false;
+  private aimAngle = 0;
   private touchActive = false;
   private touchOriginX = 0;
   private touchOriginY = 0;
@@ -249,6 +253,13 @@ export class GameEngine {
       this.touchActive = false;
     });
 
+    // Mouse aiming
+    window.addEventListener('mousemove', (e) => {
+      this.mouseX = e.clientX;
+      this.mouseY = e.clientY;
+      this.hasMouseMoved = true;
+    });
+
     // Touch / virtual joystick
     this.canvas.addEventListener('pointerdown', (e) => {
       if (this.state !== 'playing') return;
@@ -322,18 +333,33 @@ export class GameEngine {
     }
 
     const mag = Math.hypot(dx, dy);
+    const aimLocked = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
+
     if (mag > 0) {
       dx /= mag;
       dy /= mag;
       p.vx = dx * p.speed;
       p.vy = dy * p.speed;
-      if (Math.abs(dx) > 0.1) {
-        p.facingX = dx > 0 ? 1 : -1;
+      if (!aimLocked && !this.hasMouseMoved) {
+        this.aimAngle = Math.atan2(dy, dx);
       }
       p.animTime += dt * 7;
     } else {
       p.vx = 0;
       p.vy = 0;
+    }
+
+    if (!aimLocked && this.hasMouseMoved && !this.touchActive) {
+      const mx = this.mouseX - this.width * 0.5;
+      const my = this.mouseY - this.height * 0.5;
+      if (Math.hypot(mx, my) > 6) {
+        this.aimAngle = Math.atan2(my, mx);
+      }
+    }
+
+    const aimCos = Math.cos(this.aimAngle);
+    if (Math.abs(aimCos) > 0.1) {
+      p.facingX = aimCos >= 0 ? 1 : -1;
     }
 
     p.x += p.vx * dt;
@@ -570,21 +596,25 @@ export class GameEngine {
 
   private fireWhip(lv: number): void {
     const p = this.player;
-    const width = 115 + lv * 18;
-    const height = 42 + lv * 5;
+    const width = 120 + lv * 18;
+    const height = 46 + lv * 6;
     const baseDmg = 20 + lv * 11;
     const critChance = lv >= 3 ? 0.35 : 0.12;
-    const dirs = lv >= 2 ? [p.facingX, -p.facingX] : [p.facingX];
+    const angles = lv >= 2 ? [this.aimAngle, this.aimAngle + Math.PI] : [this.aimAngle];
 
     audio.playWhip();
 
-    for (const dir of dirs) {
-      const cx = p.x + dir * (width * 0.5 + 10);
-      const cy = p.y - 4;
+    for (const ang of angles) {
+      const cos = Math.cos(ang);
+      const sin = Math.sin(ang);
+      const offset = width * 0.5 + 12;
+      const cx = p.x + cos * offset;
+      const cy = p.y + sin * offset;
+
       this.slashes.push({
         x: cx,
         y: cy,
-        dir,
+        angle: ang,
         width,
         height,
         life: 0.18,
@@ -592,13 +622,19 @@ export class GameEngine {
       });
 
       for (const e of this.enemies) {
+        // Transform enemy position into rotated slash box space
+        const rx = e.x - cx;
+        const ry = e.y - cy;
+        const localX = rx * cos + ry * sin;
+        const localY = -rx * sin + ry * cos;
+
         if (
-          Math.abs(e.x - cx) <= width * 0.5 + e.radius &&
-          Math.abs(e.y - cy) <= height * 0.5 + e.radius
+          Math.abs(localX) <= width * 0.5 + e.radius &&
+          Math.abs(localY) <= height * 0.5 + e.radius
         ) {
           const isCrit = Math.random() < critChance;
           const dmg = isCrit ? Math.round(baseDmg * 1.75) : baseDmg;
-          const killed = this.damageEnemy(e, dmg, isCrit, dir * 130, 0);
+          const killed = this.damageEnemy(e, dmg, isCrit, cos * 130, sin * 130);
           if (killed && lv >= 5) {
             p.hp = Math.min(p.maxHp, p.hp + 2);
           }
@@ -1315,6 +1351,24 @@ export class GameEngine {
     ctx.fillRect(bx, by, barW, barH);
     ctx.fillStyle = p.hp / p.maxHp < 0.3 ? '#ef4444' : '#22c55e';
     ctx.fillRect(bx, by, Math.round(barW * Math.max(0, p.hp / p.maxHp)), barH);
+
+    // Subtle aim direction chevron (gold when locked with Shift)
+    if (this.state === 'playing') {
+      const aimLocked = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
+      const r = 34;
+      ctx.save();
+      ctx.translate(p.x + Math.cos(this.aimAngle) * r, p.y + Math.sin(this.aimAngle) * r);
+      ctx.rotate(this.aimAngle);
+      ctx.fillStyle = aimLocked ? '#facc15' : 'rgba(248, 113, 113, 0.8)';
+      ctx.beginPath();
+      ctx.moveTo(8, 0);
+      ctx.lineTo(-4, -5);
+      ctx.lineTo(-1, 0);
+      ctx.lineTo(-4, 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
   }
 
   private drawOrbitWeapons(ctx: CanvasRenderingContext2D): void {
@@ -1374,7 +1428,7 @@ export class GameEngine {
       const alpha = s.life / s.maxLife;
       ctx.save();
       ctx.translate(s.x, s.y);
-      ctx.scale(s.dir, 1);
+      ctx.rotate(s.angle);
       ctx.globalAlpha = alpha;
 
       // Crimson whip crescent arc

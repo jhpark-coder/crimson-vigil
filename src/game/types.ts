@@ -73,7 +73,7 @@ export interface Projectile {
 export interface SlashEffect {
   x: number;
   y: number;
-  dir: number;
+  angle: number;
   width: number;
   height: number;
   life: number;
