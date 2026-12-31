@@ -204,7 +204,7 @@ export class GameEngine {
 
     this.elapsed = 0;
     this.kills = 0;
-    this.spawnTimer = 0.4;
+    this.spawnTimer = 0.2;
     this.nextBossIdx = 0;
     this.torchSpawnTimer = 2;
     this.screenShake = 0;
@@ -228,6 +228,11 @@ export class GameEngine {
         hp: 1,
         hitFlash: 0,
       });
+    }
+
+    // Spawn an immediate opening pack just outside the viewport
+    for (let i = 0; i < 6; i++) {
+      this.spawnEnemy(i < 4 ? 'bat' : 'skeleton');
     }
   }
 
@@ -388,9 +393,36 @@ export class GameEngine {
     return r < 0.2 ? 'bat' : r < 0.45 ? 'skeleton' : r < 0.75 ? 'ghoul' : 'knight';
   }
 
+  private getSpawnPoint(margin = 48): { x: number; y: number } {
+    const halfW = this.width * 0.5;
+    const halfH = this.height * 0.5;
+    const side = Math.floor(Math.random() * 4);
+    let ox = 0;
+    let oy = 0;
+
+    if (side === 0) {
+      // Top edge
+      ox = (Math.random() * 2 - 1) * (halfW + margin);
+      oy = -(halfH + margin);
+    } else if (side === 1) {
+      // Bottom edge
+      ox = (Math.random() * 2 - 1) * (halfW + margin);
+      oy = halfH + margin;
+    } else if (side === 2) {
+      // Left edge
+      ox = -(halfW + margin);
+      oy = (Math.random() * 2 - 1) * (halfH + margin);
+    } else {
+      // Right edge
+      ox = halfW + margin;
+      oy = (Math.random() * 2 - 1) * (halfH + margin);
+    }
+
+    return { x: this.player.x + ox, y: this.player.y + oy };
+  }
+
   private spawnEnemy(kind: EnemyKind): void {
-    const ang = Math.random() * Math.PI * 2;
-    const dist = Math.hypot(this.width * 0.5, this.height * 0.5) + 70 + Math.random() * 90;
+    const pos = this.getSpawnPoint(48);
     const scale = 1 + this.elapsed / 160;
 
     const baseStats: Record<EnemyKind, { hp: number; speed: number; damage: number; radius: number; xp: number }> = {
@@ -405,8 +437,8 @@ export class GameEngine {
     this.enemies.push({
       id: this.nextEnemyId++,
       kind,
-      x: this.player.x + Math.cos(ang) * dist,
-      y: this.player.y + Math.sin(ang) * dist,
+      x: pos.x,
+      y: pos.y,
       vx: 0,
       vy: 0,
       hp: Math.round(st.hp * scale),
@@ -847,11 +879,11 @@ export class GameEngine {
       const dist = Math.hypot(dx, dy) || 1;
 
       // Despawn far non-boss enemies and recycle closer
-      if (!e.isBoss && dist > 1350) {
-        const ang = Math.random() * Math.PI * 2;
-        const respawnDist = Math.hypot(this.width * 0.5, this.height * 0.5) + 90;
-        e.x = p.x + Math.cos(ang) * respawnDist;
-        e.y = p.y + Math.sin(ang) * respawnDist;
+      const maxRecycleDist = Math.hypot(this.width * 0.5, this.height * 0.5) + 420;
+      if (!e.isBoss && dist > maxRecycleDist) {
+        const pos = this.getSpawnPoint(48);
+        e.x = pos.x;
+        e.y = pos.y;
         continue;
       }
 
