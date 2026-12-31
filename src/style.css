@@ -130,6 +130,24 @@ body,
   text-shadow: 1px 1px 0 #000;
 }
 
+.pixel-icon {
+  width: 26px;
+  height: 26px;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  object-fit: contain;
+}
+
+.inv-slot.passive .pixel-icon {
+  width: 22px;
+  height: 22px;
+}
+
+.card-icon .pixel-icon {
+  width: 34px;
+  height: 34px;
+}
+
 .hud-center {
   text-align: center;
 }

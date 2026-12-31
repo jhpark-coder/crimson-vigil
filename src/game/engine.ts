@@ -1,5 +1,5 @@
 import { audio } from './audio';
-import { getSprites, type SpriteBank } from './sprites';
+import type { SpriteBank } from './sprites';
 import type {
   Enemy,
   EnemyKind,
@@ -41,7 +41,7 @@ export interface EngineCallbacks {
 }
 
 const VICTORY_TIME = 600; // 10 minutes to survive for dawn victory
-const TILE_SIZE = 64;
+const TILE_SIZE = 48;
 
 export class GameEngine {
   private canvas: HTMLCanvasElement;
@@ -97,10 +97,10 @@ export class GameEngine {
 
   private currentUpgradeOptions: UpgradeOption[] = [];
 
-  constructor(canvas: HTMLCanvasElement, callbacks: EngineCallbacks) {
+  constructor(canvas: HTMLCanvasElement, sprites: SpriteBank, callbacks: EngineCallbacks) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d')!;
-    this.sprites = getSprites();
+    this.sprites = sprites;
     this.callbacks = callbacks;
 
     this.resize();
@@ -1179,31 +1179,21 @@ export class GameEngine {
         const y = ty * TILE_SIZE;
         const h = this.tileHash(tx, ty);
 
-        // Dark gothic stone tiles
-        ctx.fillStyle = (tx + ty) % 2 === 0 ? '#18131f' : '#15101b';
-        ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+        // Weighted pick from real 0x72 dungeon floor tiles (floor_1 most common)
+        let tileIdx = 0;
+        if (h > 0.92) tileIdx = 7;
+        else if (h > 0.85) tileIdx = 6;
+        else if (h > 0.78) tileIdx = 5;
+        else if (h > 0.70) tileIdx = 4;
+        else if (h > 0.60) tileIdx = 3;
+        else if (h > 0.48) tileIdx = 2;
+        else if (h > 0.34) tileIdx = 1;
 
-        // Subtle mortar lines
-        ctx.strokeStyle = 'rgba(44, 33, 56, 0.45)';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(x + 0.5, y + 0.5, TILE_SIZE - 1, TILE_SIZE - 1);
+        ctx.drawImage(this.sprites.floors[tileIdx], x, y);
 
-        // Cracks / moss / gothic pebbles
-        if (h > 0.82) {
-          ctx.fillStyle = '#241b2e';
-          ctx.fillRect(x + 12, y + 18, 16, 4);
-          ctx.fillRect(x + 22, y + 22, 4, 10);
-        } else if (h < 0.09) {
-          ctx.fillStyle = '#1e2c22';
-          ctx.fillRect(x + 8, y + 40, 10, 6);
-          ctx.fillRect(x + 14, y + 36, 8, 6);
-        } else if (h > 0.48 && h < 0.51) {
-          // Small weathered grave cross marker
-          ctx.fillStyle = '#2d2438';
-          ctx.fillRect(x + 28, y + 16, 6, 26);
-          ctx.fillRect(x + 21, y + 22, 20, 6);
-          ctx.fillStyle = '#3e334d';
-          ctx.fillRect(x + 29, y + 17, 2, 24);
+        // Occasional weathered dungeon skull on floor
+        if (h > 0.965) {
+          ctx.drawImage(this.sprites.skull, x + 8, y + 10);
         }
       }
     }
@@ -1226,16 +1216,21 @@ export class GameEngine {
   }
 
   private drawTorches(ctx: CanvasRenderingContext2D): void {
-    const frame = Math.floor(this.elapsed * 7) % 2;
-    const spr = this.sprites.torch[frame];
+    const spr = this.sprites.crate;
+    const pulse = 0.88 + Math.sin(this.elapsed * 5) * 0.12;
     for (const t of this.torches) {
-      // Warm torchlight glow
-      const glow = ctx.createRadialGradient(t.x, t.y - 6, 4, t.x, t.y - 6, 56);
-      glow.addColorStop(0, 'rgba(251, 146, 60, 0.34)');
+      // Warm lantern glow around destructible dungeon crate
+      const glow = ctx.createRadialGradient(t.x, t.y, 4, t.x, t.y, 46 * pulse);
+      glow.addColorStop(0, 'rgba(251, 146, 60, 0.30)');
       glow.addColorStop(1, 'rgba(251, 146, 60, 0)');
       ctx.fillStyle = glow;
       ctx.beginPath();
-      ctx.arc(t.x, t.y - 6, 56, 0, Math.PI * 2);
+      ctx.arc(t.x, t.y, 46 * pulse, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.beginPath();
+      ctx.ellipse(t.x, t.y + 18, 16, 6, 0, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.drawImage(spr, Math.round(t.x - spr.width / 2), Math.round(t.y - spr.height / 2));
@@ -1258,50 +1253,61 @@ export class GameEngine {
 
   private drawEnemies(ctx: CanvasRenderingContext2D): void {
     for (const e of this.enemies) {
-      const frame = Math.floor(this.elapsed * (e.kind === 'bat' ? 9 : 5) + e.animOffset) % 2;
+      const animSpeed = e.kind === 'bat' ? 10 : e.isBoss ? 6 : 8;
+      const frame = Math.floor(this.elapsed * animSpeed + e.animOffset) % 4;
       const facingRight = this.player.x >= e.x;
       const set = this.sprites.enemies[e.kind];
-      const spr = facingRight ? set.right[frame] : set.left[frame];
+      const spr =
+        e.hitFlash > 0
+          ? facingRight
+            ? set.flashRight[frame]
+            : set.flashLeft[frame]
+          : facingRight
+            ? set.right[frame]
+            : set.left[frame];
 
       // Shadow
-      ctx.fillStyle = 'rgba(0,0,0,0.42)';
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
       ctx.beginPath();
-      ctx.ellipse(e.x, e.y + e.radius * 0.72, e.radius * 0.78, e.radius * 0.34, 0, 0, Math.PI * 2);
+      ctx.ellipse(e.x, e.y + e.radius * 0.85, e.radius * 0.85, e.radius * 0.36, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.save();
-      if (e.hitFlash > 0) {
-        ctx.filter = 'brightness(2.8)';
-      }
-      ctx.drawImage(spr, Math.round(e.x - spr.width / 2), Math.round(e.y - spr.height / 2));
-      ctx.restore();
+      ctx.drawImage(spr, Math.round(e.x - spr.width / 2), Math.round(e.y - spr.height * 0.62));
     }
   }
 
   private drawPlayer(ctx: CanvasRenderingContext2D): void {
     const p = this.player;
-    const frame = Math.floor(p.animTime) % 2;
-    const spr = p.facingX >= 0 ? this.sprites.heroRight[frame] : this.sprites.heroLeft[frame];
+    const moving = Math.hypot(p.vx, p.vy) > 5;
+    const animSet = moving ? this.sprites.heroRun : this.sprites.heroIdle;
+    const frame = Math.floor((moving ? p.animTime * 1.4 : this.elapsed * 5)) % 4;
+
+    let spr: HTMLCanvasElement;
+    if (p.invulnTimer > 0.28) {
+      spr = p.facingX >= 0 ? this.sprites.heroHitRight : this.sprites.heroHitLeft;
+    } else {
+      spr = p.facingX >= 0 ? animSet.right[frame] : animSet.left[frame];
+    }
 
     // Shadow
-    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+    ctx.fillStyle = 'rgba(0,0,0,0.52)';
     ctx.beginPath();
-    ctx.ellipse(p.x, p.y + 14, 13, 6, 0, 0, Math.PI * 2);
+    ctx.ellipse(p.x, p.y + 16, 15, 6, 0, 0, Math.PI * 2);
     ctx.fill();
 
     // Blink on invulnerability
     ctx.save();
     if (p.invulnTimer > 0 && Math.floor(p.invulnTimer * 20) % 2 === 0) {
-      ctx.globalAlpha = 0.45;
+      ctx.globalAlpha = 0.5;
     }
-    ctx.drawImage(spr, Math.round(p.x - spr.width / 2), Math.round(p.y - spr.height / 2));
+    ctx.drawImage(spr, Math.round(p.x - spr.width / 2), Math.round(p.y - spr.height * 0.72));
     ctx.restore();
 
     // Compact HP bar under hero
-    const barW = 36;
+    const barW = 40;
     const barH = 5;
     const bx = Math.round(p.x - barW / 2);
-    const by = Math.round(p.y + 20);
+    const by = Math.round(p.y + 23);
     ctx.fillStyle = '#140c18';
     ctx.fillRect(bx - 1, by - 1, barW + 2, barH + 2);
     ctx.fillStyle = '#3f0d12';
@@ -1315,48 +1321,39 @@ export class GameEngine {
     if (lv <= 0) return;
     const count = lv === 1 ? 2 : lv <= 3 ? 3 : lv === 4 ? 4 : 5;
     const radius = 78 + lv * 10;
+    const sword = this.sprites.weapons.orbitSword;
 
     for (let i = 0; i < count; i++) {
       const ang = this.orbitAngle + (Math.PI * 2 * i) / count;
       const ox = this.player.x + Math.cos(ang) * radius;
       const oy = this.player.y + Math.sin(ang) * radius;
 
-      // Glowing spectral tome
       ctx.save();
       ctx.translate(ox, oy);
       ctx.rotate(ang + Math.PI / 2);
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+      ctx.fillStyle = 'rgba(250, 204, 21, 0.25)';
       ctx.beginPath();
-      ctx.arc(0, 0, 15, 0, Math.PI * 2);
+      ctx.arc(0, 0, 18, 0, Math.PI * 2);
       ctx.fill();
-
-      ctx.fillStyle = '#1e3a8a';
-      ctx.fillRect(-8, -10, 16, 20);
-      ctx.fillStyle = '#f8fafc';
-      ctx.fillRect(-6, -8, 12, 16);
-      ctx.fillStyle = '#facc15';
-      ctx.fillRect(-2, -6, 4, 12);
-      ctx.fillRect(-5, -2, 10, 3);
+      ctx.drawImage(sword, -sword.width / 2, -sword.height / 2);
       ctx.restore();
     }
   }
 
   private drawProjectiles(ctx: CanvasRenderingContext2D): void {
+    const daggerSpr = this.sprites.weapons.dagger;
     for (const pr of this.projectiles) {
       ctx.save();
       ctx.translate(pr.x, pr.y);
-      ctx.rotate(Math.atan2(pr.vy, pr.vx));
+      ctx.rotate(Math.atan2(pr.vy, pr.vx) + Math.PI / 2);
       if (pr.kind === 'dagger') {
-        ctx.fillStyle = '#e2e8f0';
-        ctx.fillRect(-9, -2, 16, 4);
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(3, -1, 6, 2);
-        ctx.fillStyle = '#b45309';
-        ctx.fillRect(-11, -4, 3, 8);
+        ctx.fillStyle = 'rgba(226, 232, 240, 0.3)';
+        ctx.fillRect(-2, 6, 4, 14);
+        ctx.drawImage(daggerSpr, -daggerSpr.width / 2, -daggerSpr.height / 2);
       } else {
         ctx.fillStyle = 'rgba(249, 115, 22, 0.45)';
         ctx.beginPath();
-        ctx.arc(0, 0, 14, 0, Math.PI * 2);
+        ctx.arc(0, 0, 15, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = '#ea580c';
         ctx.beginPath();
@@ -1364,7 +1361,7 @@ export class GameEngine {
         ctx.fill();
         ctx.fillStyle = '#fef08a';
         ctx.beginPath();
-        ctx.arc(2, 0, 4, 0, Math.PI * 2);
+        ctx.arc(0, -2, 4, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();
