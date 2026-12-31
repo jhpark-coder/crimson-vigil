@@ -7,7 +7,9 @@ import type {
   ExplosionEffect,
   FloatingText,
   GameState,
+  GroundPool,
   HeroId,
+  KatanaSlash,
   LightningEffect,
   Particle,
   Pickup,
@@ -63,6 +65,8 @@ export class GameEngine {
   private enemies: Enemy[] = [];
   private projectiles: Projectile[] = [];
   private slashes: SlashEffect[] = [];
+  private katanaSlashes: KatanaSlash[] = [];
+  private groundPools: GroundPool[] = [];
   private lightnings: LightningEffect[] = [];
   private explosions: ExplosionEffect[] = [];
   private pickups: Pickup[] = [];
@@ -88,6 +92,12 @@ export class GameEngine {
     fireball: 0,
     lightning: 0,
     aura: 0,
+    axe: 0,
+    boomerang: 0,
+    frost: 0,
+    holywater: 0,
+    katana: 0,
+    bow: 0,
   };
 
   // Input state
@@ -203,6 +213,8 @@ export class GameEngine {
       speed: hero.speed,
       pickupRadius: hero.pickupRadius,
       cooldownMult: hero.cooldownMult,
+      damageMult: 1,
+      bonusAmount: 0,
       xp: 0,
       xpToNext: 10,
       level: 1,
@@ -215,6 +227,8 @@ export class GameEngine {
     this.enemies = [];
     this.projectiles = [];
     this.slashes = [];
+    this.katanaSlashes = [];
+    this.groundPools = [];
     this.lightnings = [];
     this.explosions = [];
     this.pickups = [];
@@ -237,6 +251,12 @@ export class GameEngine {
       fireball: 0.5,
       lightning: 0.6,
       aura: 0.1,
+      axe: 0.4,
+      boomerang: 0.4,
+      frost: 0.5,
+      holywater: 0.7,
+      katana: 0.45,
+      bow: 0.35,
     };
 
     // Spawn initial torches around player
@@ -526,7 +546,7 @@ export class GameEngine {
     if (orbitLv > 0) {
       const speed = 2.6 + orbitLv * 0.55;
       this.orbitAngle += dt * speed;
-      const count = orbitLv === 1 ? 2 : orbitLv <= 3 ? 3 : orbitLv === 4 ? 4 : 5;
+      const count = (orbitLv === 1 ? 2 : orbitLv <= 3 ? 3 : orbitLv === 4 ? 4 : 5) + p.bonusAmount;
       const radius = 78 + orbitLv * 10;
       const dmg = 14 + orbitLv * 7;
 
@@ -609,6 +629,72 @@ export class GameEngine {
         this.checkTorchHit(p.x, p.y, radius);
       }
     }
+
+    // 7. Executioner's Axe
+    const axeLv = p.weapons.axe ?? 0;
+    if (axeLv > 0) {
+      this.weaponTimers.axe -= dt;
+      if (this.weaponTimers.axe <= 0) {
+        const baseCd = Math.max(1.05, 1.9 - axeLv * 0.17);
+        this.weaponTimers.axe = baseCd * cd;
+        this.fireAxe(axeLv);
+      }
+    }
+
+    // 8. Returning Cleaver (Boomerang)
+    const boomLv = p.weapons.boomerang ?? 0;
+    if (boomLv > 0) {
+      this.weaponTimers.boomerang -= dt;
+      if (this.weaponTimers.boomerang <= 0) {
+        const baseCd = Math.max(1.1, 2.05 - boomLv * 0.19);
+        this.weaponTimers.boomerang = baseCd * cd;
+        this.fireBoomerang(boomLv);
+      }
+    }
+
+    // 9. Frost Lance
+    const frostLv = p.weapons.frost ?? 0;
+    if (frostLv > 0) {
+      this.weaponTimers.frost -= dt;
+      if (this.weaponTimers.frost <= 0) {
+        const baseCd = Math.max(0.85, 1.65 - frostLv * 0.16);
+        this.weaponTimers.frost = baseCd * cd;
+        this.fireFrost(frostLv);
+      }
+    }
+
+    // 10. Consecrated Flask (Holy Water)
+    const holyLv = p.weapons.holywater ?? 0;
+    if (holyLv > 0) {
+      this.weaponTimers.holywater -= dt;
+      if (this.weaponTimers.holywater <= 0) {
+        const baseCd = Math.max(1.8, 3.2 - holyLv * 0.28);
+        this.weaponTimers.holywater = baseCd * cd;
+        this.fireHolyWater(holyLv);
+      }
+    }
+
+    // 11. Moonlight Katana
+    const katanaLv = p.weapons.katana ?? 0;
+    if (katanaLv > 0) {
+      this.weaponTimers.katana -= dt;
+      if (this.weaponTimers.katana <= 0) {
+        const baseCd = Math.max(0.8, 1.55 - katanaLv * 0.15);
+        this.weaponTimers.katana = baseCd * cd;
+        this.fireKatana(katanaLv);
+      }
+    }
+
+    // 12. Shadow Bow
+    const bowLv = p.weapons.bow ?? 0;
+    if (bowLv > 0) {
+      this.weaponTimers.bow -= dt;
+      if (this.weaponTimers.bow <= 0) {
+        const baseCd = Math.max(0.55, 1.18 - bowLv * 0.12);
+        this.weaponTimers.bow = baseCd * cd;
+        this.fireBow(bowLv);
+      }
+    }
   }
 
   private fireWhip(lv: number): void {
@@ -670,7 +756,7 @@ export class GameEngine {
       baseAngle = Math.atan2(target.y - p.y, target.x - p.x);
     }
 
-    const count = lv === 1 ? 1 : lv <= 3 ? 2 : lv === 4 ? 3 : 4;
+    const count = (lv === 1 ? 1 : lv <= 3 ? 2 : lv === 4 ? 3 : 4) + p.bonusAmount;
     const pierce = lv === 1 ? 1 : lv <= 3 ? 2 : 3;
     const dmg = 16 + lv * 7;
     const speed = 560;
@@ -696,7 +782,7 @@ export class GameEngine {
 
   private fireFireballs(lv: number): void {
     const p = this.player;
-    const count = lv <= 2 ? 1 : lv <= 4 ? 2 : 3;
+    const count = (lv <= 2 ? 1 : lv <= 4 ? 2 : 3) + p.bonusAmount;
     const dmg = 34 + lv * 14;
     const splash = 58 + lv * 12;
 
@@ -732,7 +818,7 @@ export class GameEngine {
     );
     if (visible.length === 0) return;
 
-    const strikes = lv === 1 ? 1 : lv <= 3 ? 2 : lv === 4 ? 3 : 5;
+    const strikes = (lv === 1 ? 1 : lv <= 3 ? 2 : lv === 4 ? 3 : 5) + p.bonusAmount;
     const dmg = 38 + lv * 16;
     const radius = 50 + lv * 9;
 
@@ -760,9 +846,193 @@ export class GameEngine {
     }
   }
 
+  private fireAxe(lv: number): void {
+    const p = this.player;
+    const count = (lv === 1 ? 1 : lv <= 3 ? 2 : lv === 4 ? 3 : 4) + p.bonusAmount;
+    const dmg = 32 + lv * 14;
+    const radius = lv >= 3 ? 20 : 16;
+
+    audio.playAxe();
+    for (let i = 0; i < count; i++) {
+      const spread = count === 1 ? (Math.random() - 0.5) * 140 : ((i / (count - 1)) * 2 - 1) * 160;
+      this.projectiles.push({
+        x: p.x,
+        y: p.y - 8,
+        vx: spread + p.facingX * 45,
+        vy: -470 - Math.random() * 60,
+        radius,
+        damage: dmg,
+        pierce: 999,
+        life: 2.1,
+        kind: 'axe',
+        gravity: 780,
+        spin: Math.random() * Math.PI * 2,
+        spinSpeed: 13 * (spread >= 0 ? 1 : -1),
+        hitIds: new Set(),
+      });
+    }
+  }
+
+  private fireBoomerang(lv: number): void {
+    const p = this.player;
+    const count = (lv === 1 ? 1 : lv <= 3 ? 2 : lv === 4 ? 3 : 4) + p.bonusAmount;
+    const dmg = 26 + lv * 11;
+    const speed = 440 + lv * 22;
+    const target = this.findNearestEnemy(p.x, p.y, 560);
+    const baseAng = target ? Math.atan2(target.y - p.y, target.x - p.x) : this.aimAngle;
+
+    audio.playAxe();
+    for (let i = 0; i < count; i++) {
+      const ang = baseAng + (i - (count - 1) / 2) * 0.42;
+      const dx = Math.cos(ang);
+      const dy = Math.sin(ang);
+      this.projectiles.push({
+        x: p.x,
+        y: p.y,
+        vx: dx * speed,
+        vy: dy * speed,
+        radius: lv >= 3 ? 18 : 14,
+        damage: dmg,
+        pierce: 999,
+        life: 2.3,
+        kind: 'boomerang',
+        spin: 0,
+        spinSpeed: 16,
+        boomerangDirX: dx,
+        boomerangDirY: dy,
+        hitIds: new Set(),
+      });
+    }
+  }
+
+  private fireFrost(lv: number): void {
+    const p = this.player;
+    const count = (lv === 1 ? 1 : lv <= 3 ? 2 : lv === 4 ? 3 : 5) + p.bonusAmount;
+    const dmg = 20 + lv * 10;
+    const pierce = 3 + lv * 2;
+    const target = this.findNearestEnemy(p.x, p.y, 580);
+    const baseAng = target ? Math.atan2(target.y - p.y, target.x - p.x) : this.aimAngle;
+
+    audio.playFrost();
+    for (let i = 0; i < count; i++) {
+      const ang = baseAng + (i - (count - 1) / 2) * 0.24;
+      this.projectiles.push({
+        x: p.x,
+        y: p.y,
+        vx: Math.cos(ang) * 460,
+        vy: Math.sin(ang) * 460,
+        radius: 10,
+        damage: dmg,
+        pierce,
+        life: 1.7,
+        kind: 'frost',
+        freezeDuration: 1.6 + lv * 0.45,
+        hitIds: new Set(),
+      });
+    }
+  }
+
+  private fireHolyWater(lv: number): void {
+    const p = this.player;
+    const count = (lv <= 2 ? 1 : lv <= 4 ? 2 : 3) + p.bonusAmount;
+    const radius = 58 + lv * 13;
+    const dmg = 10 + lv * 6;
+    const duration = 3.2 + lv * 0.45;
+
+    audio.playHolyWater();
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const dist = 75 + Math.random() * 145;
+      const gx = p.x + Math.cos(ang) * dist;
+      const gy = p.y + Math.sin(ang) * dist;
+      this.groundPools.push({
+        x: gx,
+        y: gy,
+        radius,
+        damage: dmg,
+        tickTimer: 0.05,
+        life: duration,
+        maxLife: duration,
+      });
+      this.spawnParticles(gx, gy, '#38bdf8', 10);
+    }
+  }
+
+  private fireKatana(lv: number): void {
+    const p = this.player;
+    const nearby = this.enemies.filter((e) => Math.hypot(e.x - p.x, e.y - p.y) < 340);
+    if (nearby.length === 0) return;
+
+    const count = (lv === 1 ? 1 : lv <= 3 ? 2 : lv === 4 ? 3 : 5) + p.bonusAmount;
+    const dmg = 26 + lv * 12;
+    const size = 44 + lv * 8;
+    const critChance = lv >= 5 ? 1 : lv >= 3 ? 0.65 : 0.4;
+
+    audio.playKatana();
+    for (let i = 0; i < count; i++) {
+      const target = nearby[Math.floor(Math.random() * nearby.length)];
+      if (!target) continue;
+      this.katanaSlashes.push({
+        x: target.x,
+        y: target.y,
+        size,
+        life: 0.22,
+        maxLife: 0.22,
+      });
+
+      for (const e of this.enemies) {
+        if (Math.hypot(e.x - target.x, e.y - target.y) <= size + e.radius) {
+          const isCrit = Math.random() < critChance;
+          const finalDmg = isCrit ? Math.round(dmg * 1.9) : dmg;
+          this.damageEnemy(e, finalDmg, isCrit, 0, 0);
+        }
+      }
+      this.spawnParticles(target.x, target.y, '#fda4af', 8);
+      this.checkTorchHit(target.x, target.y, size);
+    }
+  }
+
+  private fireBow(lv: number): void {
+    const p = this.player;
+    const count = (lv === 1 ? 3 : lv === 2 ? 4 : lv <= 4 ? 5 : 7) + p.bonusAmount;
+    const dmg = 14 + lv * 6;
+    const pierce = lv >= 3 ? 2 : 1;
+    const bounces = lv >= 5 ? 2 : lv >= 4 ? 1 : 0;
+    const spreadStep = 0.14;
+
+    audio.playBow();
+    for (let i = 0; i < count; i++) {
+      const ang = this.aimAngle + (i - (count - 1) / 2) * spreadStep;
+      this.projectiles.push({
+        x: p.x,
+        y: p.y,
+        vx: Math.cos(ang) * 580,
+        vy: Math.sin(ang) * 580,
+        radius: 7,
+        damage: dmg,
+        pierce,
+        bounces,
+        life: 1.35,
+        kind: 'arrow',
+        hitIds: new Set(),
+      });
+    }
+  }
+
   private updateProjectiles(dt: number): void {
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       const pr = this.projectiles[i];
+      if (pr.gravity) {
+        pr.vy += pr.gravity * dt;
+      }
+      if (pr.kind === 'boomerang' && pr.boomerangDirX !== undefined && pr.boomerangDirY !== undefined) {
+        pr.vx -= pr.boomerangDirX * 760 * dt;
+        pr.vy -= pr.boomerangDirY * 760 * dt;
+      }
+      if (pr.spin !== undefined && pr.spinSpeed !== undefined) {
+        pr.spin += pr.spinSpeed * dt;
+      }
+
       pr.x += pr.vx * dt;
       pr.y += pr.vy * dt;
       pr.life -= dt;
@@ -777,6 +1047,17 @@ export class GameEngine {
           color: Math.random() < 0.5 ? '#f97316' : '#fde047',
           life: 0.22,
           maxLife: 0.22,
+        });
+      } else if (pr.kind === 'frost' && Math.random() < 0.5) {
+        this.particles.push({
+          x: pr.x,
+          y: pr.y,
+          vx: (Math.random() - 0.5) * 30,
+          vy: (Math.random() - 0.5) * 30,
+          size: 3,
+          color: '#7dd3fc',
+          life: 0.2,
+          maxLife: 0.2,
         });
       }
 
@@ -793,9 +1074,28 @@ export class GameEngine {
               remove = true;
               break;
             } else {
-              const nx = pr.vx / (Math.hypot(pr.vx, pr.vy) || 1);
-              const ny = pr.vy / (Math.hypot(pr.vx, pr.vy) || 1);
+              const spd = Math.hypot(pr.vx, pr.vy) || 1;
+              const nx = pr.vx / spd;
+              const ny = pr.vy / spd;
+              if (pr.freezeDuration) {
+                e.slowTimer = Math.max(e.slowTimer, pr.freezeDuration);
+                this.spawnParticles(e.x, e.y, '#bae6fd', 5);
+              }
               this.damageEnemy(e, pr.damage, false, nx * 85, ny * 85);
+
+              if (pr.bounces && pr.bounces > 0) {
+                const nextTarget = this.enemies.find(
+                  (cand) => cand.hp > 0 && !pr.hitIds.has(cand.id) && Math.hypot(cand.x - pr.x, cand.y - pr.y) < 320
+                );
+                if (nextTarget) {
+                  const ang = Math.atan2(nextTarget.y - pr.y, nextTarget.x - pr.x);
+                  pr.vx = Math.cos(ang) * spd;
+                  pr.vy = Math.sin(ang) * spd;
+                  pr.bounces--;
+                  continue;
+                }
+              }
+
               pr.pierce--;
               if (pr.pierce <= 0) {
                 remove = true;
@@ -842,7 +1142,8 @@ export class GameEngine {
 
   private damageEnemy(e: Enemy, amount: number, isCrit: boolean, knockX: number, knockY: number): boolean {
     if (e.hp <= 0) return false;
-    e.hp -= amount;
+    const scaled = Math.max(1, Math.round(amount * this.player.damageMult));
+    e.hp -= scaled;
     e.hitFlash = 0.12;
     const resist = e.isBoss ? 0.18 : 1;
     e.knockVx += knockX * resist;
@@ -852,7 +1153,7 @@ export class GameEngine {
     this.addText(
       e.x + (Math.random() - 0.5) * 14,
       e.y - e.radius,
-      String(amount),
+      String(scaled),
       isCrit ? '#fde047' : '#f8fafc',
       isCrit ? 1.15 : 0.9
     );
@@ -1057,9 +1358,42 @@ export class GameEngine {
   }
 
   private updateEffects(dt: number): void {
+    for (let i = this.groundPools.length - 1; i >= 0; i--) {
+      const pool = this.groundPools[i];
+      pool.life -= dt;
+      pool.tickTimer -= dt;
+      if (pool.tickTimer <= 0) {
+        pool.tickTimer = 0.28;
+        for (const e of this.enemies) {
+          if (Math.hypot(e.x - pool.x, e.y - pool.y) <= pool.radius + e.radius) {
+            this.damageEnemy(e, pool.damage, false, 0, 0);
+          }
+        }
+        this.checkTorchHit(pool.x, pool.y, pool.radius);
+      }
+      if (Math.random() < 0.35) {
+        const ang = Math.random() * Math.PI * 2;
+        const r = Math.random() * pool.radius * 0.85;
+        this.particles.push({
+          x: pool.x + Math.cos(ang) * r,
+          y: pool.y + Math.sin(ang) * r,
+          vx: 0,
+          vy: -35 - Math.random() * 25,
+          size: 3,
+          color: Math.random() < 0.5 ? '#38bdf8' : '#e0f2fe',
+          life: 0.35,
+          maxLife: 0.35,
+        });
+      }
+      if (pool.life <= 0) this.groundPools.splice(i, 1);
+    }
     for (let i = this.slashes.length - 1; i >= 0; i--) {
       this.slashes[i].life -= dt;
       if (this.slashes[i].life <= 0) this.slashes.splice(i, 1);
+    }
+    for (let i = this.katanaSlashes.length - 1; i >= 0; i--) {
+      this.katanaSlashes[i].life -= dt;
+      if (this.katanaSlashes[i].life <= 0) this.katanaSlashes.splice(i, 1);
     }
     for (let i = this.lightnings.length - 1; i >= 0; i--) {
       this.lightnings[i].life -= dt;
@@ -1164,6 +1498,7 @@ export class GameEngine {
     ctx.translate(-Math.round(camX), -Math.round(camY));
 
     this.drawGround(ctx, camX, camY);
+    this.drawGroundPools(ctx);
     this.drawAura(ctx);
     this.drawTorches(ctx);
     this.drawPickups(ctx);
@@ -1172,6 +1507,7 @@ export class GameEngine {
     this.drawOrbitWeapons(ctx);
     this.drawProjectiles(ctx);
     this.drawSlashes(ctx);
+    this.drawKatanaSlashes(ctx);
     this.drawExplosions(ctx);
     this.drawLightnings(ctx);
     this.drawParticles(ctx);
@@ -1249,6 +1585,30 @@ export class GameEngine {
           ctx.drawImage(this.sprites.skull, x + 8, y + 10);
         }
       }
+    }
+  }
+
+  private drawGroundPools(ctx: CanvasRenderingContext2D): void {
+    for (const pool of this.groundPools) {
+      const fade = Math.min(1, pool.life / 0.6);
+      const pulse = 0.94 + Math.sin(this.elapsed * 9) * 0.06;
+      ctx.save();
+      ctx.globalAlpha = fade;
+      const grad = ctx.createRadialGradient(pool.x, pool.y, 4, pool.x, pool.y, pool.radius * pulse);
+      grad.addColorStop(0, 'rgba(56, 189, 248, 0.42)');
+      grad.addColorStop(0.7, 'rgba(37, 99, 235, 0.25)');
+      grad.addColorStop(1, 'rgba(30, 58, 138, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(pool.x, pool.y, pool.radius * pulse, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.55)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(pool.x, pool.y, pool.radius * pulse * 0.92, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
     }
   }
 
@@ -1392,7 +1752,7 @@ export class GameEngine {
   private drawOrbitWeapons(ctx: CanvasRenderingContext2D): void {
     const lv = this.player.weapons.orbit ?? 0;
     if (lv <= 0) return;
-    const count = lv === 1 ? 2 : lv <= 3 ? 3 : lv === 4 ? 4 : 5;
+    const count = (lv === 1 ? 2 : lv <= 3 ? 3 : lv === 4 ? 4 : 5) + this.player.bonusAmount;
     const radius = 78 + lv * 10;
     const sword = this.sprites.weapons.orbitSword;
 
@@ -1414,29 +1774,81 @@ export class GameEngine {
   }
 
   private drawProjectiles(ctx: CanvasRenderingContext2D): void {
-    const daggerSpr = this.sprites.weapons.dagger;
+    const wSpr = this.sprites.weapons;
     for (const pr of this.projectiles) {
       ctx.save();
       ctx.translate(pr.x, pr.y);
-      ctx.rotate(Math.atan2(pr.vy, pr.vx) + Math.PI / 2);
-      if (pr.kind === 'dagger') {
-        ctx.fillStyle = 'rgba(226, 232, 240, 0.3)';
-        ctx.fillRect(-2, 6, 4, 14);
-        ctx.drawImage(daggerSpr, -daggerSpr.width / 2, -daggerSpr.height / 2);
+      if (pr.kind === 'axe') {
+        ctx.rotate(pr.spin ?? 0);
+        ctx.drawImage(wSpr.axe, -wSpr.axe.width / 2, -wSpr.axe.height / 2);
+      } else if (pr.kind === 'boomerang') {
+        ctx.rotate(pr.spin ?? 0);
+        ctx.fillStyle = 'rgba(192, 132, 252, 0.25)';
+        ctx.beginPath();
+        ctx.arc(0, 0, pr.radius + 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.drawImage(wSpr.boomerang, -wSpr.boomerang.width / 2, -wSpr.boomerang.height / 2);
       } else {
-        ctx.fillStyle = 'rgba(249, 115, 22, 0.45)';
-        ctx.beginPath();
-        ctx.arc(0, 0, 15, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#ea580c';
-        ctx.beginPath();
-        ctx.arc(0, 0, 9, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#fef08a';
-        ctx.beginPath();
-        ctx.arc(0, -2, 4, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.rotate(Math.atan2(pr.vy, pr.vx) + Math.PI / 2);
+        if (pr.kind === 'dagger') {
+          ctx.fillStyle = 'rgba(226, 232, 240, 0.3)';
+          ctx.fillRect(-2, 6, 4, 14);
+          ctx.drawImage(wSpr.dagger, -wSpr.dagger.width / 2, -wSpr.dagger.height / 2);
+        } else if (pr.kind === 'frost') {
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.38)';
+          ctx.fillRect(-4, -18, 8, 36);
+          ctx.drawImage(wSpr.frost, -wSpr.frost.width / 2, -wSpr.frost.height / 2);
+        } else if (pr.kind === 'arrow') {
+          ctx.fillStyle = 'rgba(250, 204, 21, 0.28)';
+          ctx.fillRect(-2, 4, 4, 16);
+          ctx.drawImage(wSpr.arrow, -wSpr.arrow.width / 2, -wSpr.arrow.height / 2);
+        } else {
+          ctx.fillStyle = 'rgba(249, 115, 22, 0.45)';
+          ctx.beginPath();
+          ctx.arc(0, 0, 15, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ea580c';
+          ctx.beginPath();
+          ctx.arc(0, 0, 9, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath();
+          ctx.arc(0, -2, 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
+      ctx.restore();
+    }
+  }
+
+  private drawKatanaSlashes(ctx: CanvasRenderingContext2D): void {
+    for (const k of this.katanaSlashes) {
+      const alpha = k.life / k.maxLife;
+      const r = k.size * 0.9;
+      ctx.save();
+      ctx.translate(k.x, k.y);
+      ctx.globalAlpha = alpha;
+
+      // Crimson outer glow X-slash
+      ctx.strokeStyle = '#f43f5e';
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.moveTo(-r, -r);
+      ctx.lineTo(r, r);
+      ctx.moveTo(r, -r);
+      ctx.lineTo(-r, r);
+      ctx.stroke();
+
+      // White core X-slash
+      ctx.strokeStyle = '#fff1f2';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-r, -r);
+      ctx.lineTo(r, r);
+      ctx.moveTo(r, -r);
+      ctx.lineTo(-r, r);
+      ctx.stroke();
+
       ctx.restore();
     }
   }

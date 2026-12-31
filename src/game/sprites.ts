@@ -33,6 +33,10 @@ export interface SpriteBank {
   weapons: {
     dagger: HTMLCanvasElement;
     orbitSword: HTMLCanvasElement;
+    axe: HTMLCanvasElement;
+    boomerang: HTMLCanvasElement;
+    frost: HTMLCanvasElement;
+    arrow: HTMLCanvasElement;
   };
   icons: Record<WeaponId | PassiveId | 'heal_gold' | 'skull' | 'heart', string>;
 }
@@ -225,6 +229,10 @@ export async function loadSprites(): Promise<SpriteBank> {
     weapons: {
       dagger: sliceCanvas(img, { x: 293, y: 10, w: 6, h: 14 }, 2.2, false, false),
       orbitSword: sliceCanvas(img, { x: 307, y: 129, w: 10, h: 30 }, 1.6, false, false),
+      axe: sliceCanvas(img, { x: 288, y: 167, w: 16, h: 24 }, 2, false, false),
+      boomerang: sliceCanvas(img, { x: 307, y: 70, w: 10, h: 25 }, 1.9, false, false),
+      frost: sliceCanvas(img, { x: 309, y: 161, w: 6, h: 30 }, 1.9, false, false),
+      arrow: sliceCanvas(img, { x: 324, y: 202, w: 7, h: 21 }, 1.7, false, false),
     },
     icons: {
       whip: toIconDataUrl(img, { x: 339, y: 10, w: 10, h: 21 }),
@@ -233,10 +241,18 @@ export async function loadSprites(): Promise<SpriteBank> {
       fireball: toIconDataUrl(img, { x: 324, y: 129, w: 8, h: 30 }),
       lightning: toIconDataUrl(img, { x: 291, y: 136, w: 10, h: 23 }),
       aura: toIconDataUrl(img, { x: 340, y: 129, w: 8, h: 30 }),
+      axe: toIconDataUrl(img, { x: 288, y: 167, w: 16, h: 24 }),
+      boomerang: toIconDataUrl(img, { x: 307, y: 70, w: 10, h: 25 }),
+      frost: toIconDataUrl(img, { x: 309, y: 161, w: 6, h: 30 }),
+      holywater: toIconDataUrl(img, { x: 288, y: 320, w: 16, h: 16 }),
+      katana: toIconDataUrl(img, { x: 293, y: 66, w: 6, h: 29 }),
+      bow: toIconDataUrl(img, { x: 305, y: 195, w: 14, h: 26 }),
       boots: toIconDataUrl(img, { x: 336, y: 336, w: 16, h: 16 }),
       ring: toIconDataUrl(img, { x: 288, y: 336, w: 16, h: 16 }),
       magnet: toIconDataUrl(img, { x: 304, y: 336, w: 16, h: 16 }),
       tome: toIconDataUrl(img, { x: 320, y: 336, w: 16, h: 16 }),
+      spinach: toIconDataUrl(img, { x: 288, y: 352, w: 16, h: 16 }),
+      duplicator: toIconDataUrl(img, { x: 336, y: 352, w: 16, h: 16 }),
       heal_gold: toIconDataUrl(img, { x: 288, y: 368, w: 16, h: 16 }),
       skull: toIconDataUrl(img, { x: 288, y: 432, w: 16, h: 16 }),
       heart: toIconDataUrl(img, { x: 288, y: 368, w: 16, h: 16 }),

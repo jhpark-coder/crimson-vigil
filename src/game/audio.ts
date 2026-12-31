@@ -82,6 +82,27 @@ class RetroAudio {
     this.tone(720, 90, 0.12, 'square', 0.05, 0.03);
   }
 
+  public playAxe(): void {
+    this.tone(240, 120, 0.14, 'triangle', 0.08);
+  }
+
+  public playFrost(): void {
+    this.tone(1200, 680, 0.1, 'sine', 0.06);
+  }
+
+  public playHolyWater(): void {
+    this.tone(420, 160, 0.16, 'triangle', 0.075);
+    this.tone(620, 880, 0.1, 'sine', 0.04, 0.06);
+  }
+
+  public playKatana(): void {
+    this.tone(1450, 260, 0.09, 'sawtooth', 0.065);
+  }
+
+  public playBow(): void {
+    this.tone(540, 260, 0.065, 'triangle', 0.055);
+  }
+
   public playHit(): void {
     this.tone(160, 75, 0.045, 'square', 0.04);
   }

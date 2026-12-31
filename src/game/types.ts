@@ -4,9 +4,15 @@ export type WeaponId =
   | 'dagger'
   | 'fireball'
   | 'lightning'
-  | 'aura';
+  | 'aura'
+  | 'axe'
+  | 'boomerang'
+  | 'frost'
+  | 'holywater'
+  | 'katana'
+  | 'bow';
 
-export type PassiveId = 'boots' | 'ring' | 'magnet' | 'tome';
+export type PassiveId = 'boots' | 'ring' | 'magnet' | 'tome' | 'spinach' | 'duplicator';
 
 export type HeroId = 'knight' | 'mage' | 'ranger' | 'lizard';
 
@@ -41,6 +47,8 @@ export interface Player {
   speed: number;
   pickupRadius: number;
   cooldownMult: number;
+  damageMult: number;
+  bonusAmount: number;
   xp: number;
   xpToNext: number;
   level: number;
@@ -80,9 +88,34 @@ export interface Projectile {
   damage: number;
   pierce: number;
   life: number;
-  kind: 'dagger' | 'fireball';
+  kind: 'dagger' | 'fireball' | 'axe' | 'boomerang' | 'frost' | 'arrow';
   splashRadius?: number;
+  gravity?: number;
+  spin?: number;
+  spinSpeed?: number;
+  boomerangDirX?: number;
+  boomerangDirY?: number;
+  bounces?: number;
+  freezeDuration?: number;
   hitIds: Set<number>;
+}
+
+export interface GroundPool {
+  x: number;
+  y: number;
+  radius: number;
+  damage: number;
+  tickTimer: number;
+  life: number;
+  maxLife: number;
+}
+
+export interface KatanaSlash {
+  x: number;
+  y: number;
+  size: number;
+  life: number;
+  maxLife: number;
 }
 
 export interface SlashEffect {
