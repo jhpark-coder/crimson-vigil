@@ -26,6 +26,7 @@ export interface SpriteBank {
   ready: boolean;
   heroes: Record<HeroId, HeroSpriteSet>;
   enemies: Record<EnemyKind, AnimatedSprite>;
+  enemyPortraits: Record<EnemyKind, string>;
   floors: HTMLCanvasElement[];
   skull: HTMLCanvasElement;
   crate: HTMLCanvasElement;
@@ -37,6 +38,9 @@ export interface SpriteBank {
     boomerang: HTMLCanvasElement;
     frost: HTMLCanvasElement;
     arrow: HTMLCanvasElement;
+    hammer: HTMLCanvasElement;
+    cross: HTMLCanvasElement;
+    lance: HTMLCanvasElement;
   };
   icons: Record<WeaponId | PassiveId | 'heal_gold' | 'skull' | 'heart', string>;
 }
@@ -135,7 +139,7 @@ function makeGemSprite(
   return c;
 }
 
-function toIconDataUrl(img: HTMLImageElement, rect: SpriteRect): string {
+function toIconDataUrl(img: HTMLImageElement, rect: SpriteRect, tint?: string): string {
   const size = 32;
   const c = document.createElement('canvas');
   c.width = size;
@@ -149,6 +153,11 @@ function toIconDataUrl(img: HTMLImageElement, rect: SpriteRect): string {
   const dx = Math.floor((size - dw) / 2);
   const dy = Math.floor((size - dh) / 2);
   ctx.drawImage(img, rect.x, rect.y, rect.w, rect.h, dx, dy, dw, dh);
+  if (tint) {
+    ctx.globalCompositeOperation = 'source-atop';
+    ctx.fillStyle = tint;
+    ctx.fillRect(0, 0, size, size);
+  }
   return c.toDataURL();
 }
 
@@ -164,7 +173,6 @@ export async function loadSprites(): Promise<SpriteBank> {
     el.src = './assets/dungeon_tileset.png';
   });
 
-  // Floor tiles (16x16 scaled 3x = 48x48) with slight gothic darkening
   const floorCoords: SpriteRect[] = [
     { x: 16, y: 64, w: 16, h: 16 },
     { x: 32, y: 64, w: 16, h: 16 },
@@ -179,7 +187,6 @@ export async function loadSprites(): Promise<SpriteBank> {
   const floors = floorCoords.map((rect) => {
     const tile = sliceCanvas(img, rect, 3, false, false);
     const ctx = tile.getContext('2d')!;
-    // Subtle dark-fantasy atmospheric tint so characters & combat VFX pop
     ctx.fillStyle = 'rgba(12, 8, 18, 0.42)';
     ctx.fillRect(0, 0, tile.width, tile.height);
     return tile;
@@ -202,18 +209,22 @@ export async function loadSprites(): Promise<SpriteBank> {
       mage: sliceHero(164),
       ranger: sliceHero(36),
       lizard: sliceHero(228),
+      dwarf: sliceHero(292),
+      paladin: sliceHero(68),
     },
     enemies: {
-      // Imp (fast crimson demon)
       bat: sliceAnim(img, 432, 64, 16, 16, 4, 2.5),
-      // Classic Dungeon Skeleton
       skeleton: sliceAnim(img, 432, 88, 16, 16, 4, 2.5),
-      // Masked Orc / Undead Raider
       ghoul: sliceAnim(img, 432, 156, 16, 20, 4, 2.5),
-      // Chort (horned dark warrior)
       knight: sliceAnim(img, 432, 272, 16, 24, 4, 2.75),
-      // Big Demon Boss (32x36 scaled 3x = 96x108!)
       reaper: sliceAnim(img, 144, 428, 32, 36, 4, 3),
+    },
+    enemyPortraits: {
+      bat: toIconDataUrl(img, { x: 368, y: 64, w: 16, h: 16 }),
+      skeleton: toIconDataUrl(img, { x: 368, y: 88, w: 16, h: 16 }),
+      ghoul: toIconDataUrl(img, { x: 368, y: 156, w: 16, h: 20 }),
+      knight: toIconDataUrl(img, { x: 368, y: 272, w: 16, h: 24 }),
+      reaper: toIconDataUrl(img, { x: 16, y: 428, w: 32, h: 36 }),
     },
     floors,
     skull: sliceCanvas(img, { x: 288, y: 432, w: 16, h: 16 }, 2, false, false),
@@ -233,20 +244,48 @@ export async function loadSprites(): Promise<SpriteBank> {
       boomerang: sliceCanvas(img, { x: 307, y: 70, w: 10, h: 25 }, 1.9, false, false),
       frost: sliceCanvas(img, { x: 309, y: 161, w: 6, h: 30 }, 1.9, false, false),
       arrow: sliceCanvas(img, { x: 324, y: 202, w: 7, h: 21 }, 1.7, false, false),
+      hammer: sliceCanvas(img, { x: 307, y: 39, w: 10, h: 24 }, 2, false, false),
+      cross: sliceCanvas(img, { x: 291, y: 137, w: 10, h: 22 }, 1.9, false, false),
+      lance: sliceCanvas(img, { x: 322, y: 65, w: 12, h: 30 }, 1.8, false, false),
     },
     icons: {
+      // 20 shared weapons
       whip: toIconDataUrl(img, { x: 339, y: 10, w: 10, h: 21 }),
       orbit: toIconDataUrl(img, { x: 307, y: 129, w: 10, h: 30 }),
       dagger: toIconDataUrl(img, { x: 293, y: 10, w: 6, h: 14 }),
       fireball: toIconDataUrl(img, { x: 324, y: 129, w: 8, h: 30 }),
-      lightning: toIconDataUrl(img, { x: 291, y: 136, w: 10, h: 23 }),
+      lightning: toIconDataUrl(img, { x: 291, y: 137, w: 10, h: 22 }),
       aura: toIconDataUrl(img, { x: 340, y: 129, w: 8, h: 30 }),
       axe: toIconDataUrl(img, { x: 288, y: 167, w: 16, h: 24 }),
       boomerang: toIconDataUrl(img, { x: 307, y: 70, w: 10, h: 25 }),
-      frost: toIconDataUrl(img, { x: 309, y: 161, w: 6, h: 30 }),
+      frost: toIconDataUrl(img, { x: 309, y: 161, w: 6, h: 30 }, 'rgba(56,189,248,0.35)'),
       holywater: toIconDataUrl(img, { x: 288, y: 320, w: 16, h: 16 }),
       katana: toIconDataUrl(img, { x: 293, y: 66, w: 6, h: 29 }),
       bow: toIconDataUrl(img, { x: 305, y: 195, w: 14, h: 26 }),
+      meteor: toIconDataUrl(img, { x: 339, y: 39, w: 10, h: 24 }, 'rgba(249,115,22,0.4)'),
+      chain: toIconDataUrl(img, { x: 323, y: 41, w: 10, h: 22 }, 'rgba(96,165,250,0.4)'),
+      chakram: toIconDataUrl(img, { x: 310, y: 108, w: 8, h: 19 }, 'rgba(244,63,94,0.35)'),
+      poison: toIconDataUrl(img, { x: 320, y: 352, w: 16, h: 16 }),
+      cross: toIconDataUrl(img, { x: 339, y: 98, w: 10, h: 29 }, 'rgba(250,204,21,0.35)'),
+      scythe: toIconDataUrl(img, { x: 324, y: 168, w: 12, h: 23 }, 'rgba(192,132,252,0.35)'),
+      laser: toIconDataUrl(img, { x: 325, y: 97, w: 9, h: 30 }, 'rgba(253,224,71,0.4)'),
+      nova: toIconDataUrl(img, { x: 304, y: 352, w: 16, h: 16 }),
+
+      // 12 exclusive weapons
+      sig_bloodlance: toIconDataUrl(img, { x: 322, y: 65, w: 12, h: 30 }, 'rgba(239,68,68,0.38)'),
+      sig_aegis: toIconDataUrl(img, { x: 307, y: 10, w: 10, h: 21 }, 'rgba(250,204,21,0.38)'),
+      sig_arcane: toIconDataUrl(img, { x: 324, y: 129, w: 8, h: 30 }, 'rgba(168,85,247,0.42)'),
+      sig_voidorb: toIconDataUrl(img, { x: 288, y: 320, w: 16, h: 16 }, 'rgba(139,92,246,0.5)'),
+      sig_windblade: toIconDataUrl(img, { x: 294, y: 105, w: 5, h: 22 }, 'rgba(74,222,128,0.4)'),
+      sig_trap: toIconDataUrl(img, { x: 340, y: 161, w: 10, h: 14 }, 'rgba(34,197,94,0.45)'),
+      sig_dragonbreath: toIconDataUrl(img, { x: 323, y: 10, w: 10, h: 21 }, 'rgba(249,115,22,0.48)'),
+      sig_quake: toIconDataUrl(img, { x: 294, y: 34, w: 4, h: 29 }, 'rgba(234,88,12,0.4)'),
+      sig_hammer: toIconDataUrl(img, { x: 307, y: 39, w: 10, h: 24 }),
+      sig_turret: toIconDataUrl(img, { x: 296, y: 195, w: 7, h: 26 }, 'rgba(250,204,21,0.35)'),
+      sig_smite: toIconDataUrl(img, { x: 291, y: 137, w: 10, h: 22 }, 'rgba(254,240,138,0.45)'),
+      sig_seraph: toIconDataUrl(img, { x: 324, y: 202, w: 7, h: 21 }, 'rgba(254,240,138,0.5)'),
+
+      // 6 passives + UI
       boots: toIconDataUrl(img, { x: 336, y: 336, w: 16, h: 16 }),
       ring: toIconDataUrl(img, { x: 288, y: 336, w: 16, h: 16 }),
       magnet: toIconDataUrl(img, { x: 304, y: 336, w: 16, h: 16 }),

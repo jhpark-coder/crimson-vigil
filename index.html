@@ -15,6 +15,15 @@
     <div id="app">
       <canvas id="game-canvas"></canvas>
 
+      <!-- Live Achievement Unlock Toast -->
+      <div id="achievement-toast" class="ach-toast hidden">
+        <span id="toast-icon" class="toast-icon">🏆</span>
+        <div class="toast-body">
+          <div class="toast-label">업적 달성!</div>
+          <div id="toast-title" class="toast-title"></div>
+        </div>
+      </div>
+
       <!-- Top HUD -->
       <div id="hud" class="hidden">
         <div class="xp-bar-container">
@@ -52,21 +61,58 @@
       <!-- Title Overlay -->
       <div id="title-screen" class="overlay">
         <div class="gothic-panel title-panel">
-          <div class="crest-badge">⚔ DARK FANTASY SURVIVOR ⚔</div>
+          <div class="title-top-row">
+            <div class="crest-badge">⚔ 6 HEROES · 32 WEAPONS · 12 EVOLUTIONS ⚔</div>
+            <div class="title-meta-btns">
+              <button id="open-codex-btn" class="mini-btn">📖 도감</button>
+              <button id="open-ach-btn" class="mini-btn">🏆 업적</button>
+            </div>
+          </div>
+
           <h1 class="game-title">CRIMSON VIGIL</h1>
-          <p class="subtitle">어둠의 군세 속에서 새벽까지 생존할 영웅을 선택하세요</p>
+          <p class="subtitle">어둠의 군세 속에서 새벽까지 생존할 영웅을 선택하세요 (←/→ 선택)</p>
 
           <div id="hero-grid" class="hero-grid"></div>
 
           <div class="controls-box">
-            <div><span class="key">WASD</span> / <span class="key">방향키</span> 이동 (모바일 드래그 지원)</div>
-            <div><span class="key">마우스</span> 기본 공격 360° 조준 · <span class="key">SHIFT</span> 홀드 시 방향 고정</div>
-            <div><span class="key">ESC</span> 일시정지 · <span class="key">M</span> 음소거 · <span class="key">1 2 3</span> 빠른 선택</div>
+            <div><span class="key">WASD</span> / <span class="key">방향키</span> 이동 · <span class="key">마우스</span> 360° 조준 · <span class="key">SHIFT</span> 방향 고정</div>
+            <div><span class="key">무기 Lv.5 + 대응 성유물</span> = <span class="gold-text">★ 초월 무기 조합 진화</span> · <span class="key">1 2 3</span> 빠른 선택</div>
           </div>
 
           <div id="best-record" class="best-record"></div>
 
           <button id="start-btn" class="crimson-btn">사냥 시작 (ENTER)</button>
+        </div>
+      </div>
+
+      <!-- Codex Modal -->
+      <div id="codex-screen" class="overlay hidden">
+        <div class="gothic-panel modal-panel">
+          <div class="modal-header">
+            <h2>📖 도감 (CODEX)</h2>
+            <button id="close-codex-btn" class="icon-btn">✕</button>
+          </div>
+          <div id="codex-tabs" class="modal-tabs">
+            <button class="tab-btn active" data-tab="shared">공용 무기 (20)</button>
+            <button class="tab-btn" data-tab="exclusive">전용 무기 (12)</button>
+            <button class="tab-btn" data-tab="evolutions">조합 진화 (12)</button>
+            <button class="tab-btn" data-tab="passives">성유물 (6)</button>
+            <button class="tab-btn" data-tab="enemies">몬스터 (5)</button>
+          </div>
+          <div id="codex-summary" class="modal-summary"></div>
+          <div id="codex-list" class="codex-grid"></div>
+        </div>
+      </div>
+
+      <!-- Achievements Modal -->
+      <div id="achievements-screen" class="overlay hidden">
+        <div class="gothic-panel modal-panel">
+          <div class="modal-header">
+            <h2>🏆 업적 (ACHIEVEMENTS)</h2>
+            <button id="close-ach-btn" class="icon-btn">✕</button>
+          </div>
+          <div id="ach-summary" class="modal-summary"></div>
+          <div id="ach-list" class="ach-grid"></div>
         </div>
       </div>
 
@@ -78,7 +124,7 @@
             <h2>LEVEL UP!</h2>
             <span class="gold-star">✦</span>
           </div>
-          <p class="levelup-sub">강화할 무기 또는 성유물을 선택하세요 (1 / 2 / 3)</p>
+          <p class="levelup-sub">강화할 무기, 초월 진화, 또는 성유물을 선택하세요 (1 / 2 / 3)</p>
           <div id="upgrade-cards" class="upgrade-cards"></div>
         </div>
       </div>

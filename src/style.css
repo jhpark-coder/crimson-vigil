@@ -120,6 +120,11 @@ body,
   border-color: #6b5733;
 }
 
+.inv-slot.evolved {
+  border-color: #fde047;
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.55), inset 0 0 8px rgba(250, 204, 21, 0.25);
+}
+
 .inv-slot .slot-lv {
   position: absolute;
   right: 1px;
@@ -262,14 +267,53 @@ body,
 }
 
 .title-panel {
-  width: 720px;
+  width: 820px;
+  padding: 20px 24px;
+  max-height: 94vh;
+  overflow-y: auto;
+}
+
+.title-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+
+.title-meta-btns {
+  display: flex;
+  gap: 8px;
+}
+
+.mini-btn {
+  padding: 6px 12px;
+  background: #22152c;
+  border: 2px solid #6b4c7a;
+  color: var(--bone);
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color 0.15s, transform 0.08s;
+}
+
+.mini-btn:hover {
+  border-color: var(--gold);
+  color: var(--gold);
+  transform: translateY(-1px);
+}
+
+.gold-text {
+  color: var(--gold);
+  font-weight: bold;
 }
 
 .hero-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 10px;
-  margin-bottom: 16px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
 }
 
 @media (max-width: 680px) {
@@ -572,6 +616,231 @@ body,
 .card-tag.passive {
   background: #3d3118;
   color: var(--gold);
+}
+
+.card-tag.exclusive {
+  background: #3b1d52;
+  color: #e9d5ff;
+}
+
+.card-tag.evo {
+  background: #713f12;
+  color: #fef08a;
+}
+
+.upgrade-card.evo-card {
+  border-color: #fde047;
+  background: linear-gradient(180deg, #3b2210, #1c1018);
+  box-shadow: 0 0 24px rgba(250, 204, 21, 0.35);
+}
+
+.card-synergy {
+  margin-top: auto;
+  padding-top: 6px;
+  border-top: 1px dashed #3d2a4d;
+  font-size: 12px;
+  color: #fcd34d;
+}
+
+/* Codex & Achievements Modals */
+.modal-panel {
+  width: 860px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  padding: 20px 24px;
+  text-align: left;
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.modal-header h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.modal-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.tab-btn {
+  padding: 6px 11px;
+  background: #1b1224;
+  border: 2px solid #483052;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.tab-btn.active {
+  border-color: var(--gold);
+  color: var(--gold);
+  background: #2b1b36;
+}
+
+.modal-summary {
+  font-size: 13px;
+  color: var(--gold);
+  margin-bottom: 10px;
+}
+
+.codex-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+@media (max-width: 680px) {
+  .codex-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.codex-item {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  background: rgba(10, 7, 15, 0.8);
+  border: 2px solid #3c2947;
+  padding: 10px;
+}
+
+.codex-item.locked {
+  opacity: 0.48;
+  filter: grayscale(0.85);
+}
+
+.codex-item.evo {
+  border-color: #a16207;
+}
+
+.codex-icon {
+  width: 38px;
+  height: 38px;
+  background: #140d1b;
+  border: 1px solid #59394f;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.codex-icon img {
+  width: 30px;
+  height: 30px;
+  image-rendering: pixelated;
+  object-fit: contain;
+}
+
+.codex-name {
+  font-size: 14px;
+  font-weight: bold;
+  color: var(--bone);
+  margin-bottom: 3px;
+}
+
+.codex-meta {
+  font-size: 11px;
+  color: var(--gold);
+  margin-bottom: 3px;
+}
+
+.codex-desc {
+  font-size: 12px;
+  color: #bfb5c9;
+  line-height: 1.4;
+}
+
+.ach-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+@media (max-width: 680px) {
+  .ach-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ach-item {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  background: rgba(10, 7, 15, 0.8);
+  border: 2px solid #3c2947;
+  padding: 10px 12px;
+}
+
+.ach-item.unlocked {
+  border-color: var(--gold);
+  background: linear-gradient(90deg, rgba(66, 42, 18, 0.65), rgba(18, 12, 22, 0.9));
+}
+
+.ach-item.locked {
+  opacity: 0.5;
+}
+
+.ach-icon {
+  font-size: 24px;
+  width: 36px;
+  text-align: center;
+}
+
+.ach-title {
+  font-size: 14px;
+  font-weight: bold;
+  color: var(--bone);
+}
+
+.ach-desc {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Live Achievement Toast */
+.ach-toast {
+  position: fixed;
+  top: 26px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: linear-gradient(180deg, #2d1b10, #170d14);
+  border: 2px solid var(--gold);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.85), 0 0 20px rgba(250, 204, 21, 0.35);
+  padding: 10px 18px;
+  pointer-events: none;
+}
+
+.toast-icon {
+  font-size: 24px;
+}
+
+.toast-label {
+  font-size: 11px;
+  color: var(--gold);
+}
+
+.toast-title {
+  font-size: 15px;
+  font-weight: bold;
+  color: #fff;
 }
 
 .card-desc {

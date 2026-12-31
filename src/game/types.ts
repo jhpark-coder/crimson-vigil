@@ -1,4 +1,4 @@
-export type WeaponId =
+export type SharedWeaponId =
   | 'whip'
   | 'orbit'
   | 'dagger'
@@ -10,17 +10,48 @@ export type WeaponId =
   | 'frost'
   | 'holywater'
   | 'katana'
-  | 'bow';
+  | 'bow'
+  | 'meteor'
+  | 'chain'
+  | 'chakram'
+  | 'poison'
+  | 'cross'
+  | 'scythe'
+  | 'laser'
+  | 'nova';
+
+export type ExclusiveWeaponId =
+  | 'sig_bloodlance'
+  | 'sig_aegis'
+  | 'sig_voidorb'
+  | 'sig_arcane'
+  | 'sig_windblade'
+  | 'sig_trap'
+  | 'sig_dragonbreath'
+  | 'sig_quake'
+  | 'sig_hammer'
+  | 'sig_turret'
+  | 'sig_smite'
+  | 'sig_seraph';
+
+export type WeaponId = SharedWeaponId | ExclusiveWeaponId;
 
 export type PassiveId = 'boots' | 'ring' | 'magnet' | 'tome' | 'spinach' | 'duplicator';
 
-export type HeroId = 'knight' | 'mage' | 'ranger' | 'lizard';
+export type HeroId = 'knight' | 'mage' | 'ranger' | 'lizard' | 'dwarf' | 'paladin';
+
+export type EnemyKind = 'bat' | 'skeleton' | 'ghoul' | 'knight' | 'reaper';
+
+export type PickupKind = 'xp_small' | 'xp_medium' | 'xp_large' | 'meat' | 'magnet' | 'chest';
+
+export type GameState = 'title' | 'playing' | 'levelup' | 'paused' | 'gameover' | 'victory';
 
 export interface HeroDef {
   id: HeroId;
   name: string;
   role: string;
-  startWeapon: WeaponId;
+  startWeapon: ExclusiveWeaponId;
+  exclusiveWeapons: [ExclusiveWeaponId, ExclusiveWeaponId];
   maxHp: number;
   speed: number;
   hpRegen: number;
@@ -29,11 +60,12 @@ export interface HeroDef {
   trait: string;
 }
 
-export type EnemyKind = 'bat' | 'skeleton' | 'ghoul' | 'knight' | 'reaper';
-
-export type PickupKind = 'xp_small' | 'xp_medium' | 'xp_large' | 'meat' | 'magnet' | 'chest';
-
-export type GameState = 'title' | 'playing' | 'levelup' | 'paused' | 'gameover' | 'victory';
+export interface EvolutionRecipe {
+  baseWeapon: WeaponId;
+  passive: PassiveId;
+  evolvedName: string;
+  evolvedDesc: string;
+}
 
 export interface Player {
   x: number;
@@ -55,6 +87,7 @@ export interface Player {
   invulnTimer: number;
   animTime: number;
   weapons: Partial<Record<WeaponId, number>>;
+  evolved: Partial<Record<WeaponId, boolean>>;
   passives: Partial<Record<PassiveId, number>>;
 }
 
@@ -88,7 +121,20 @@ export interface Projectile {
   damage: number;
   pierce: number;
   life: number;
-  kind: 'dagger' | 'fireball' | 'axe' | 'boomerang' | 'frost' | 'arrow';
+  kind:
+    | 'dagger'
+    | 'fireball'
+    | 'axe'
+    | 'boomerang'
+    | 'frost'
+    | 'arrow'
+    | 'chakram'
+    | 'cross'
+    | 'lance'
+    | 'arcane'
+    | 'windblade'
+    | 'seraph'
+    | 'hammer';
   splashRadius?: number;
   gravity?: number;
   spin?: number;
@@ -96,7 +142,10 @@ export interface Projectile {
   boomerangDirX?: number;
   boomerangDirY?: number;
   bounces?: number;
+  wallBounce?: boolean;
+  homing?: boolean;
   freezeDuration?: number;
+  evolved?: boolean;
   hitIds: Set<number>;
 }
 
@@ -108,12 +157,28 @@ export interface GroundPool {
   tickTimer: number;
   life: number;
   maxLife: number;
+  style: 'holy' | 'poison' | 'void' | 'trap' | 'turret';
+  pullStrength?: number;
+  slowDuration?: number;
+  followPlayer?: boolean;
 }
 
-export interface KatanaSlash {
+export interface BeamEffect {
   x: number;
   y: number;
-  size: number;
+  angle: number;
+  length: number;
+  width: number;
+  color: string;
+  life: number;
+  maxLife: number;
+}
+
+export interface RingEffect {
+  x: number;
+  y: number;
+  maxRadius: number;
+  color: string;
   life: number;
   maxLife: number;
 }
@@ -126,6 +191,16 @@ export interface SlashEffect {
   height: number;
   life: number;
   maxLife: number;
+  color?: string;
+}
+
+export interface KatanaSlash {
+  x: number;
+  y: number;
+  size: number;
+  life: number;
+  maxLife: number;
+  color?: string;
 }
 
 export interface LightningEffect {
@@ -134,6 +209,7 @@ export interface LightningEffect {
   life: number;
   maxLife: number;
   radius: number;
+  color?: string;
 }
 
 export interface ExplosionEffect {
@@ -185,10 +261,12 @@ export interface FloatingText {
 
 export interface UpgradeOption {
   id: WeaponId | PassiveId | 'heal_gold';
-  category: 'weapon' | 'passive' | 'consumable';
+  category: 'weapon' | 'passive' | 'evolution' | 'consumable';
   name: string;
   icon: string;
   currentLevel: number;
   nextLevel: number;
   description: string;
+  exclusiveFor?: HeroId;
+  pairedPassive?: PassiveId;
 }
